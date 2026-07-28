@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+
+# Uploads
+uploads/
+
+# Training outputs
+runs/
+datasets/
+unified_dataset/
+external_datasets/
+submissions/
+
+# Large or private medical data
+*.dicom
+*.dcm
+*.nii
+*.zip
+*.rar
+*.7z
+
+# Cache
+*.cache
+.cache/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+config.local.json
