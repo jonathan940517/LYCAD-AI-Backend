@@ -1,0 +1,11 @@
+﻿case,image_id,input_image,output_image,gt_classes,pred_classes,num_predictions
+case_01,vin_345639c3ba00cacecffade02ebad61ba,case_01_input.png,case_01_output.png,Aortic enlargement; Cardiomegaly,Aortic enlargement; Cardiomegaly,2
+case_02,vin_0b98b21145a9425bf3eeea4b0de425e7,case_02_input.png,case_02_output.png,Consolidation; ILD; Infiltration; Lung Opacity; Nodule/Mass; Pleural thickening,Consolidation; ILD; Infiltration; Lung Opacity; Nodule/Mass,8
+case_03,vin_83ead8dbc31cd2bbe0ddc8a93c071520,case_03_input.png,case_03_output.png,Aortic enlargement; Cardiomegaly; Nodule/Mass; Pleural effusion; Pleural thickening,Aortic enlargement; Cardiomegaly; Nodule/Mass,3
+case_04,vin_762f339322e42d419878a7b9c887553c,case_04_input.png,case_04_output.png,Aortic enlargement; Calcification; Cardiomegaly; Lung Opacity; Nodule/Mass; Pleural thickening,Aortic enlargement; Cardiomegaly; Nodule/Mass,3
+case_05,vin_6ba7995f98e1c9c494868133536edf13,case_05_input.png,case_05_output.png,Cardiomegaly,Aortic enlargement; Cardiomegaly,2
+case_06,vin_412c4d81ec9510492343169ea6fc6a68,case_06_input.png,case_06_output.png,Infiltration; Lung Opacity; Nodule/Mass; Other lesion; Pleural effusion; Pleural thickening,Aortic enlargement; ILD; Infiltration; Lung Opacity; Nodule/Mass,7
+case_07,vin_30d70dcb9b7a5d7e9028326954feaa35,case_07_input.png,case_07_output.png,Aortic enlargement; Other lesion; Pulmonary fibrosis,Aortic enlargement; Pulmonary fibrosis,2
+case_08,vin_2a180035c17769657f1d89651ff4babd,case_08_input.png,case_08_output.png,Aortic enlargement; Calcification; Cardiomegaly; ILD; Pleural thickening,Aortic enlargement; Cardiomegaly,2
+case_09,vin_c8772752985ad53b7c0214c4c954dd01,case_09_input.png,case_09_output.png,Lung Opacity; Other lesion,Aortic enlargement; Cardiomegaly; Nodule/Mass; Other lesion,4
+case_10,vin_0ea0bf774e0436aec7d1a1e62074c9cd,case_10_input.png,case_10_output.png,Aortic enlargement; Cardiomegaly,,0
