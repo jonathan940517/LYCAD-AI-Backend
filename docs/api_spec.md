@@ -1,6 +1,6 @@
 # LYCAD API Specification
 
-Version: 2.0.0
+Version: 2.1.0
 
 ## 1. 基本資訊
 
@@ -24,6 +24,7 @@ http://127.0.0.1:8000/docs
 | POST | /predict | 影像推論 |
 | GET | /api/models | 模型清單 |
 | GET | /api/models/active | 使用中模型 |
+| POST | /api/models/activate | 切換正式模型 |
 | GET | /api/models/{model_id} | 模型詳細資訊 |
 | GET | /api/metrics/{model_id} | 訓練與驗證數據 |
 | GET | /api/metrics/{model_id}/curves/{curve_type} | 曲線圖片 |
@@ -43,7 +44,7 @@ Response:
 ```json
 {
     "status": "online",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "model_id": "yolo11n_cxr_best",
     "model_loaded": true
 }
@@ -51,11 +52,19 @@ Response:
 
 ## 4. Model Management
 
+| Model ID | 模型架構 |
+|---|---|
+| yolo11n_cxr_best | YOLO11n（初始交付模型） |
+| yolo11n_baseline | YOLO11n Baseline |
+| yolo11n_dw | YOLO11n + SCDown |
+| yolo11n_se | YOLO11n + C3k2SE |
+| yolo11n_dw_se | YOLO11n + SCDown + C3k2SE |
+
 ### GET /api/models
 
 取得所有可用的偵測模型。
 
-Response 為 JSON Array。
+Response 為 JSON Array，正常交付時包含五個可用模型；以下僅示範其中一個物件。
 
 ```json
 [
@@ -67,7 +76,7 @@ Response 為 JSON Array。
         "image_size": 640,
         "num_classes": 14,
         "dataset": "VinBigData + ChestX-Det + SIIM + NIH",
-        "description": "Chest X-ray abnormality detection model trained on the unified external dataset.",
+        "description": "Original deployed chest X-ray detection model.",
         "available": true,
         "active": true,
         "loaded": true,
@@ -99,6 +108,53 @@ GET /api/models/yolo11n_cxr_best
 ```
 
 若指定模型不存在，回傳 HTTP 404。
+
+### POST /api/models/activate
+
+切換全系統正式使用的模型。Content-Type: application/json。
+
+Request:
+
+```json
+{"model_id": "yolo11n_dw_se"}
+```
+
+Response（原模型為 CXR Best 時）：
+
+```json
+{
+    "success": true,
+    "message": "Active model updated.",
+    "previous_model_id": "yolo11n_cxr_best",
+    "active_model_id": "yolo11n_dw_se",
+    "model_loaded": true
+}
+```
+
+若已使用指定模型，回傳成功，message 為 `Model is already active.`，不重複載入。
+
+新模型先載入並檢查任務、類別映射與測試推論，再儲存設定及替換記憶體中的模型。載入或設定寫入失敗時保留原模型。切換期間共用 RLock，推論與設定操作可能等待。重新啟動後依設定檔載入模型。Confidence、IoU、Max Detection 不會因切換而重設。
+
+HTTP 404：模型 ID 或權重不存在；400：模型驗證錯誤；422：Request 格式錯誤；500：其他切換失敗。前端成功後應重新查詢 `/api/models/active`、`/api/models`、`/api/config` 與選定模型的 metrics；失敗時重新查詢正式狀態，不可自行標記新模型為 Active。
+
+目前不支援單次請求指定其他模型。
+
+### Frontend activation example
+
+```javascript
+async function activateModel(modelId) {
+    const response = await fetch("http://127.0.0.1:8000/api/models/activate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model_id: modelId })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+        throw new Error(JSON.stringify(data.detail || data.error || data));
+    }
+    return data;
+}
+```
 
 ## 5. Inference Configuration
 
@@ -141,7 +197,7 @@ Request:
 
 | Field | Type | Range |
 |---|---|---|
-| model_id | string | yolo11n_cxr_best |
+| model_id | string | 僅接受目前正式模型 ID；不同 ID 回傳 400，請使用 activate API |
 | confidence | float | 0–1 |
 | iou | float | 0–1 |
 | max_det | integer | 1–100 |
@@ -167,7 +223,7 @@ Response:
 
 ### POST /api/config/reset
 
-恢復預設推論設定。
+恢復 Confidence、IoU、Max Detection 預設值，保留目前正式模型。
 
 不需要 Request Body。
 
@@ -210,7 +266,7 @@ multipart/form-data
 | iou | float | No | 0–1 |
 | max_det | integer | No | 1–100 |
 
-若未指定參數，則使用目前正式設定。
+若未指定參數，則使用目前正式設定。所有請求均使用當下正式模型，不支援暫時模型切換。
 
 ### Request Examples
 
@@ -230,7 +286,7 @@ POST /predict?conf=0.35&iou=0.6&max_det=50
 
 ### Response Example
 
-以下為實際測試影像的推論回傳結果。
+以下為 CXR Best 的既有測試影像回傳範例；實際模型、分數及時間依請求而異。
 
 ```json
 {
@@ -465,7 +521,7 @@ training_history
 }
 ```
 
-目前共有 47 筆 Epoch 紀錄。
+CXR Best 有 47 筆 Epoch 紀錄，其餘四個模型各有 50 筆。前端依陣列長度繪圖。
 
 time 為訓練紀錄中的累積時間，單位為秒。
 
@@ -558,9 +614,9 @@ Frontend Example:
 - 醫師端建議不指定推論參數，
   以使用工程師設定的正式參數。
 - 工程師測試時應明確傳入全部三項測試參數。
-- 只有設定更新及重設 API 會修改正式設定。
+- 正式設定由 activate、update_config、reset API 修改；單次 predict 不修改設定。
 - 前端不得將模型效能與推論時間寫死。
-- 現階段僅支援單一模型。
+- 支援五個模型，但同一時間僅一個正式模型；不支援暫時模型切換。
 - 尚未支援管理員身分驗證。
-- 建議以單一 Uvicorn Worker 執行本機版本。
-- 本系統僅供學術研究及專題展示。
+- 必須以單一 Uvicorn Worker 執行本機版本；共用 RLock 不跨 Process。
+- 本系統僅供學術研究及專題展示，不作正式醫療診斷；未加入驗證及存取控制，不應對外開放。

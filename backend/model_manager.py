@@ -184,6 +184,13 @@ class ModelManager:
         return self.get_model(
             detector.model_id
         )
+        # Activate the official model
 
+    def activate_model(
+        self,
+        model_id: str
+    ) -> Dict[str, Any]:
+
+        return detector.activate_model(model_id)
 
 model_manager = ModelManager()

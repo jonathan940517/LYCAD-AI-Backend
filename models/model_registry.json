@@ -9,6 +9,54 @@
         "image_size": 640,
         "num_classes": 14,
         "dataset": "VinBigData + ChestX-Det + SIIM + NIH",
-        "description": "Chest X-ray abnormality detection model trained on the unified external dataset."
+        "description": "Original deployed chest X-ray detection model."
+    },
+    {
+        "model_id": "yolo11n_baseline",
+        "model_name": "YOLO11n Baseline",
+        "architecture": "YOLO11n",
+        "task": "detect",
+        "weight_path": "models/yolo11n_baseline.pt",
+        "metrics_path": "metrics/yolo11n_baseline",
+        "image_size": 640,
+        "num_classes": 14,
+        "dataset": "VinBigData + ChestX-Det + SIIM + NIH",
+        "description": "Baseline model for architecture ablation experiments."
+    },
+    {
+        "model_id": "yolo11n_dw",
+        "model_name": "YOLO11n DW",
+        "architecture": "YOLO11n + SCDown",
+        "task": "detect",
+        "weight_path": "models/yolo11n_dw.pt",
+        "metrics_path": "metrics/yolo11n_dw",
+        "image_size": 640,
+        "num_classes": 14,
+        "dataset": "VinBigData + ChestX-Det + SIIM + NIH",
+        "description": "Lightweight detection model with SCDown modules."
+    },
+    {
+        "model_id": "yolo11n_se",
+        "model_name": "YOLO11n SE",
+        "architecture": "YOLO11n + C3k2SE",
+        "task": "detect",
+        "weight_path": "models/yolo11n_se.pt",
+        "metrics_path": "metrics/yolo11n_se",
+        "image_size": 640,
+        "num_classes": 14,
+        "dataset": "VinBigData + ChestX-Det + SIIM + NIH",
+        "description": "Detection model with SE channel attention."
+    },
+    {
+        "model_id": "yolo11n_dw_se",
+        "model_name": "YOLO11n DW-SE",
+        "architecture": "YOLO11n + SCDown + C3k2SE",
+        "task": "detect",
+        "weight_path": "models/yolo11n_dw_se.pt",
+        "metrics_path": "metrics/yolo11n_dw_se",
+        "image_size": 640,
+        "num_classes": 14,
+        "dataset": "VinBigData + ChestX-Det + SIIM + NIH",
+        "description": "Lightweight detection model combining SCDown and SE channel attention."
     }
 ]

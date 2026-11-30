@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import Optional
 import shutil
 import uuid
+import logging
 
 from fastapi import (
     FastAPI,
@@ -32,14 +33,19 @@ UPLOAD_DIR = BASE_DIR / "uploads"
 
 UPLOAD_DIR.mkdir(exist_ok=True)
 
+API_VERSION = "2.1.0"
+
+logger = logging.getLogger(__name__)
+
 
 app = FastAPI(
     title="LYCAD Chest X-ray Detection API",
     description=(
         "Chest X-ray abnormality detection, "
-        "model management and training metrics API."
+        "active model switching, inference configuration "
+        "and training metrics API."
     ),
-    version="2.0.0"
+    version=API_VERSION
 )
 
 
@@ -59,6 +65,15 @@ app.add_middleware(
 # ==================================================
 # Request schemas
 # ==================================================
+
+class ModelActivate(BaseModel):
+
+    model_config = ConfigDict(extra="forbid")
+
+    model_id: str = Field(
+        min_length=1
+    )
+
 
 class ConfigUpdate(BaseModel):
 
@@ -104,36 +119,97 @@ def root():
 @app.get("/health")
 def health():
 
-    return {
-        "status": "online",
-        "version": "2.0.0",
-        "model_id": detector.model_id,
-        "model_loaded": detector.model is not None
-    }
+    with detector.lock:
+
+        return {
+            "status": "online",
+            "version": API_VERSION,
+            "model_id": detector.model_id,
+            "model_loaded": detector.model is not None
+        }
 
 
 # ==================================================
 # Model management API
 # ==================================================
 
+# Get all available models
+
 @app.get("/api/models")
 def get_models():
 
-    return model_manager.get_models()
+    with detector.lock:
 
+        return model_manager.get_models()
+
+
+# Get the currently active model
 
 @app.get("/api/models/active")
 def get_active_model():
 
-    return model_manager.get_active_model()
+    with detector.lock:
 
+        return model_manager.get_active_model()
+
+
+# Activate an official model
+
+@app.post("/api/models/activate")
+def activate_model(request: ModelActivate):
+
+    try:
+
+        return model_manager.activate_model(
+            request.model_id
+        )
+
+    except KeyError:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Model not found."
+        )
+
+    except FileNotFoundError:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Model weight not found."
+        )
+
+    except ValueError as e:
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(e)
+        )
+
+    except Exception:
+
+        logger.exception("Model activation failed.")
+
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "Model activation failed. "
+                "The current model has been retained."
+            )
+        )
+
+
+# Get detailed model information
 
 @app.get("/api/models/{model_id}")
 def get_model(model_id: str):
 
     try:
 
-        return model_manager.get_model(model_id)
+        with detector.lock:
+
+            return model_manager.get_model(
+                model_id
+            )
 
     except KeyError:
 
@@ -147,12 +223,16 @@ def get_model(model_id: str):
 # Training and validation metrics API
 # ==================================================
 
+# Get model training and validation metrics
+
 @app.get("/api/metrics/{model_id}")
 def get_metrics(model_id: str):
 
     try:
 
-        return metrics_manager.get_metrics(model_id)
+        return metrics_manager.get_metrics(
+            model_id
+        )
 
     except (KeyError, FileNotFoundError):
 
@@ -161,6 +241,8 @@ def get_metrics(model_id: str):
             detail="Model metrics not found."
         )
 
+
+# Get model training curve images
 
 @app.get(
     "/api/metrics/{model_id}/curves/{curve_type}"
@@ -201,11 +283,15 @@ def get_curve(
 # Inference configuration API
 # ==================================================
 
+# Get the current official configuration
+
 @app.get("/api/config")
 def get_config():
 
     return config_manager.get_config()
 
+
+# Update inference parameters
 
 @app.post("/update_config")
 def update_config(request: ConfigUpdate):
@@ -234,6 +320,9 @@ def update_config(request: ConfigUpdate):
             detail=str(e)
         )
 
+
+# Restore default inference parameters
+# without changing the active model
 
 @app.post("/api/config/reset")
 def reset_config():
@@ -278,11 +367,15 @@ def predict(
 
     file_ext = Path(filename).suffix.lower()
 
+    # Validate image format
+
     if file_ext not in [
         ".png",
         ".jpg",
         ".jpeg"
     ]:
+
+        file.file.close()
 
         return {
             "success": False,
@@ -292,35 +385,13 @@ def predict(
             )
         }
 
+    # Generate a temporary unique filename
+
     save_name = f"{uuid.uuid4().hex}{file_ext}"
 
     save_path = UPLOAD_DIR / save_name
 
     try:
-
-        # Read current official configuration
-
-        config = config_manager.get_config()
-
-        # Explicit request parameters take priority
-
-        actual_conf = (
-            conf
-            if conf is not None
-            else config["confidence"]
-        )
-
-        actual_iou = (
-            iou
-            if iou is not None
-            else config["iou"]
-        )
-
-        actual_max_det = (
-            max_det
-            if max_det is not None
-            else config["max_det"]
-        )
 
         # Save uploaded image temporarily
 
@@ -331,16 +402,45 @@ def predict(
                 buffer
             )
 
-        # Execute inference
+        # Prevent model or configuration changes
+        # during inference.
 
-        result = detector.predict(
-            str(save_path),
-            conf=actual_conf,
-            iou=actual_iou,
-            max_det=actual_max_det
-        )
+        with detector.lock:
 
-        # Preserve original response format
+            # Read current official configuration
+
+            config = config_manager.get_config()
+
+            # Explicit request parameters take priority
+
+            actual_conf = (
+                conf
+                if conf is not None
+                else config["confidence"]
+            )
+
+            actual_iou = (
+                iou
+                if iou is not None
+                else config["iou"]
+            )
+
+            actual_max_det = (
+                max_det
+                if max_det is not None
+                else config["max_det"]
+            )
+
+            # Execute inference using the active model
+
+            result = detector.predict(
+                str(save_path),
+                conf=actual_conf,
+                iou=actual_iou,
+                max_det=actual_max_det
+            )
+
+        # Preserve original API response format
 
         return {
             "success": True,
@@ -351,12 +451,16 @@ def predict(
 
     except Exception:
 
+        logger.exception("Image prediction failed.")
+
         return {
             "success": False,
             "error": "Image prediction failed."
         }
 
     finally:
+
+        # Close uploaded file
 
         file.file.close()
 

@@ -1,0 +1,104 @@
+{
+    "model_id": "yolo11n_se",
+    "source": "best.pt validation",
+    "validation_settings": {
+        "split": "val",
+        "imgsz": 640,
+        "batch": 8,
+        "conf": 0.001,
+        "iou": 0.7,
+        "max_det": 300
+    },
+    "overall_metrics": {
+        "precision": 0.444401315670976,
+        "recall": 0.38306986508639157,
+        "map50": 0.3760534488198015,
+        "map50_95": 0.19371281655843703
+    },
+    "classes": [
+        {
+            "class_id": 0,
+            "class_name": "Aortic enlargement",
+            "ap50": 0.897434,
+            "ap50_95": 0.564023
+        },
+        {
+            "class_id": 1,
+            "class_name": "Atelectasis",
+            "ap50": 0.265206,
+            "ap50_95": 0.102881
+        },
+        {
+            "class_id": 2,
+            "class_name": "Calcification",
+            "ap50": 0.225442,
+            "ap50_95": 0.098938
+        },
+        {
+            "class_id": 3,
+            "class_name": "Cardiomegaly",
+            "ap50": 0.920928,
+            "ap50_95": 0.634687
+        },
+        {
+            "class_id": 4,
+            "class_name": "Consolidation",
+            "ap50": 0.309104,
+            "ap50_95": 0.13505
+        },
+        {
+            "class_id": 5,
+            "class_name": "ILD",
+            "ap50": 0.332554,
+            "ap50_95": 0.161204
+        },
+        {
+            "class_id": 6,
+            "class_name": "Infiltration",
+            "ap50": 0.28398,
+            "ap50_95": 0.123052
+        },
+        {
+            "class_id": 7,
+            "class_name": "Lung Opacity",
+            "ap50": 0.257867,
+            "ap50_95": 0.111374
+        },
+        {
+            "class_id": 8,
+            "class_name": "Nodule/Mass",
+            "ap50": 0.333071,
+            "ap50_95": 0.166991
+        },
+        {
+            "class_id": 9,
+            "class_name": "Other lesion",
+            "ap50": 0.091432,
+            "ap50_95": 0.034208
+        },
+        {
+            "class_id": 10,
+            "class_name": "Pleural effusion",
+            "ap50": 0.422933,
+            "ap50_95": 0.175613
+        },
+        {
+            "class_id": 11,
+            "class_name": "Pleural thickening",
+            "ap50": 0.183831,
+            "ap50_95": 0.061
+        },
+        {
+            "class_id": 12,
+            "class_name": "Pneumothorax",
+            "ap50": 0.465227,
+            "ap50_95": 0.23344
+        },
+        {
+            "class_id": 13,
+            "class_name": "Pulmonary fibrosis",
+            "ap50": 0.275737,
+            "ap50_95": 0.10952
+        }
+    ]
+}

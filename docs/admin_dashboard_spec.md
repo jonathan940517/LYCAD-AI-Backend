@@ -1,6 +1,6 @@
 # LYCAD Engineer Dashboard Specification
 
-Version: 2.0.0
+Version: 2.1.0
 
 ## 1. 專案目的
 
@@ -29,16 +29,25 @@ LYCAD-AI-Backend/
 ├── backend/
 │   ├── app.py
 │   ├── inference.py
+│   ├── custom_modules.py
 │   ├── class_names.json
 │   ├── model_manager.py
 │   ├── metrics_manager.py
 │   └── config_manager.py
 ├── models/
 │   ├── yolo11n_cxr_best.pt
+│   ├── yolo11n_baseline.pt
+│   ├── yolo11n_dw.pt
+│   ├── yolo11n_se.pt
+│   ├── yolo11n_dw_se.pt
 │   └── model_registry.json
 ├── configs/
 │   └── inference_config.json
 ├── metrics/
+│   ├── yolo11n_baseline/
+│   ├── yolo11n_dw/
+│   ├── yolo11n_se/
+│   ├── yolo11n_dw_se/
 │   └── yolo11n_cxr_best/
 │       ├── metrics.json
 │       ├── per_class_ap.json
@@ -49,7 +58,10 @@ LYCAD-AI-Backend/
 │       └── args.yaml
 ├── scripts/
 │   ├── export_model_metrics.py
-│   └── export_class_ap.py
+│   ├── export_class_ap.py
+│   ├── test_model_switching.py
+│   ├── test_api_model_switching.py
+│   └── test_model_switching_failure.py
 ├── examples/
 ├── docs/
 │   ├── api_spec.md
@@ -87,10 +99,27 @@ LYCAD-AI-Backend/
 
 - GET /api/models
 - GET /api/models/active
+- POST /api/models/activate
 - GET /api/models/{model_id}
 
-目前僅提供 YOLO11n CXR Best 模型，
-尚未支援動態切換模型權重。
+| Model ID | 模型架構 |
+|---|---|
+| yolo11n_cxr_best | YOLO11n（初始交付模型） |
+| yolo11n_baseline | YOLO11n Baseline |
+| yolo11n_dw | YOLO11n + SCDown |
+| yolo11n_se | YOLO11n + C3k2SE |
+| yolo11n_dw_se | YOLO11n + SCDown + C3k2SE |
+
+五個 metrics 子目錄均含相同種類的效能檔案。
+
+新增正式模型選擇與套用功能：
+
+- 透過 GET /api/models 取得下拉選單，不寫死模型清單。
+- 使用 POST /api/models/activate，JSON Body 為 `{"model_id":"yolo11n_dw_se"}`。
+- 選取下拉選單不代表正式切換，須按下套用。切換時停用重複提交並顯示載入狀態。
+- 成功後重新讀取模型清單、Active Model、設定、效能及曲線；失敗時顯示錯誤並重新讀取正式狀態。
+- 切換影響醫師端與工程師端後續推論；設定會持久化。
+- 不提供暫時模型切換。
 
 ### 4.2 推論參數管理（Inference Configuration）
 
@@ -129,7 +158,7 @@ LYCAD-AI-Backend/
 
 configs/inference_config.json
 
-設定在 Backend 重新啟動後仍會保留。
+設定在 Backend 重新啟動後仍會保留。Reset 僅恢復三項推論參數，保留正式模型；不得透過 update_config 切換模型。
 
 ### 4.3 推論測試（Inference Test）
 
@@ -162,7 +191,7 @@ Request 格式為 multipart/form-data，
 POST /predict?conf=0.35&iou=0.6&max_det=50
 ```
 
-暫時測試參數不會修改正式設定。
+暫時測試參數不會修改正式設定。所有測試均使用當下正式模型；比較不同參數時應確認每筆 result.model_id 一致，並保存實際回傳的 inference_config。
 
 Bounding Box 格式：
 
@@ -209,7 +238,7 @@ total_ms 不包含網路傳輸、
 
 summary.validation_metrics
 
-目前使用 best.pt 重新驗證的結果。
+目前使用各模型 best.pt 重新驗證的結果。效能與曲線依 model_id 取得，正式切換後應刷新。CXR Best 有 47 筆 Epoch 紀錄，其餘各 50 筆。
 
 #### Training Information
 
@@ -321,8 +350,7 @@ POST /predict?conf=0.35&iou=0.6&max_det=50
 
 未指定的參數則使用正式設定。
 
-只有呼叫 POST /update_config，
-才會修改並儲存正式推論設定。
+POST /update_config 更新正式推論參數，POST /api/config/reset 恢復參數，POST /api/models/activate 切換正式模型。單次測試不修改正式設定。
 
 ## 6. API 總覽
 
@@ -333,6 +361,7 @@ POST /predict?conf=0.35&iou=0.6&max_det=50
 | POST | /predict | 影像推論 |
 | GET | /api/models | 模型清單 |
 | GET | /api/models/active | 使用中模型 |
+| POST | /api/models/activate | 切換正式模型 |
 | GET | /api/models/{model_id} | 模型詳細資訊 |
 | GET | /api/metrics/{model_id} | 訓練與驗證資料 |
 | GET | /api/metrics/{model_id}/curves/{curve_type} | 曲線圖片 |
@@ -345,6 +374,7 @@ POST /predict?conf=0.35&iou=0.6&max_det=50
 ### Backend
 
 - YOLO 模型載入及推論
+- 正式模型切換、持久化及失敗保護
 - 模型資訊管理
 - 訓練與驗證資料管理
 - 推論參數管理
@@ -357,6 +387,7 @@ POST /predict?conf=0.35&iou=0.6&max_det=50
 - 工程師端頁面設計
 - 呼叫 Backend API
 - 顯示模型資訊及載入狀態
+- 正式模型選擇、套用與狀態刷新
 - 推論參數表單
 - 影像上傳及 Bounding Box 繪製
 - 不同參數的推論結果比較
@@ -365,7 +396,7 @@ POST /predict?conf=0.35&iou=0.6&max_det=50
 
 ## 8. 目前不支援的功能
 
-- 動態模型權重切換
+- 暫時模型權重切換
 - 上傳或刪除模型權重
 - 網頁啟動模型訓練
 - YOLO 訓練指令產生
@@ -377,7 +408,7 @@ POST /predict?conf=0.35&iou=0.6&max_det=50
 - GPU、CPU、RAM 即時監控
 - 管理員身分驗證及權限管理
 
-目前 Backend 僅供本機開發及研究展示使用。
+目前 Backend 僅供本機開發及研究展示使用，須使用單一 Uvicorn Worker；未提供跨 Process 同步，不應直接對外開放。
 
 正式部署前應加入身分驗證、
 存取權限控制及醫療影像安全管理。
@@ -386,6 +417,9 @@ POST /predict?conf=0.35&iou=0.6&max_det=50
 
 - 正確取得模型資訊
 - 正確顯示目前載入模型
+- 成功套用正式模型並同步所有資訊
+- 切換失敗時保留原正式模型並顯示錯誤
+- Reset 不改變正式模型
 - 正確讀取及修改正式推論參數
 - 正確恢復預設設定
 - 成功上傳影像並執行推論
