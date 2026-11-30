@@ -1,0 +1,52 @@
+{
+    "model_id": "yolo11n_cxr_best",
+    "model_name": "YOLO11n CXR Best",
+    "architecture": "YOLO11n",
+    "task": "detect",
+    "model_info": {
+        "layers": 182,
+        "parameters": 2592570,
+        "gflops": 6.45,
+        "model_size_mib": 5.24,
+        "image_size": 640,
+        "num_classes": 14,
+        "sha256": "53eef7d73fdfb7d95c611c174b9e8ecf0d1ee32fbf60c59059c9846b637e2244"
+    },
+    "training_info": {
+        "planned_epochs": 50,
+        "actual_epochs": 47,
+        "best_epoch": 32,
+        "batch_size": 8,
+        "optimizer": "auto",
+        "patience": 15,
+        "dataset": "VinBigData + ChestX-Det + SIIM + NIH"
+    },
+    "validation_metrics": {
+        "precision": 0.448,
+        "recall": 0.39475,
+        "map50": 0.38244,
+        "map50_95": 0.19675
+    },
+    "validation_loss": {
+        "box_loss": 1.32971,
+        "cls_loss": 1.74443,
+        "dfl_loss": 1.26092
+    },
+    "classes": {
+        "0": "Aortic enlargement",
+        "1": "Atelectasis",
+        "2": "Calcification",
+        "3": "Cardiomegaly",
+        "4": "Consolidation",
+        "5": "ILD",
+        "6": "Infiltration",
+        "7": "Lung Opacity",
+        "8": "Nodule/Mass",
+        "9": "Other lesion",
+        "10": "Pleural effusion",
+        "11": "Pleural thickening",
+        "12": "Pneumothorax",
+        "13": "Pulmonary fibrosis"
+    },
+    "metrics_source": "best.pt checkpoint"
+}

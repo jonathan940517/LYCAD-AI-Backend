@@ -1,0 +1,6 @@
+{
+    "model_id": "yolo11n_cxr_best",
+    "confidence": 0.25,
+    "iou": 0.5,
+    "max_det": 100
+}

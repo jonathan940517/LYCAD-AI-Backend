@@ -1,0 +1,14 @@
+[
+    {
+        "model_id": "yolo11n_cxr_best",
+        "model_name": "YOLO11n CXR Best",
+        "architecture": "YOLO11n",
+        "task": "detect",
+        "weight_path": "models/yolo11n_cxr_best.pt",
+        "metrics_path": "metrics/yolo11n_cxr_best",
+        "image_size": 640,
+        "num_classes": 14,
+        "dataset": "VinBigData + ChestX-Det + SIIM + NIH",
+        "description": "Chest X-ray abnormality detection model trained on the unified external dataset."
+    }
+]
